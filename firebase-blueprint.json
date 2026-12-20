@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user record synced with Google sign-in and role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "driver", "admin"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "phone", "role", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator membership document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "description": "Driver profile, vehicle info, admin approval status, online toggle, and earnings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "vehicleType": {
+          "type": "string",
+          "enum": ["easybike", "cng", "motorbike", "car"]
+        },
+        "vehicleNumber": { "type": "string", "maxLength": 60 },
+        "isApproved": { "type": "boolean" },
+        "isOnline": { "type": "boolean" },
+        "totalEarnings": { "type": "number" },
+        "completedRides": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "name",
+        "phone",
+        "vehicleType",
+        "vehicleNumber",
+        "isApproved",
+        "isOnline",
+        "totalEarnings",
+        "completedRides",
+        "updatedAt"
+      ]
+    },
+    "Ride": {
+      "title": "Ride",
+      "description": "Real-time ride request synced across User, Driver, and Admin apps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 30 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "driverName": { "type": "string", "maxLength": 120 },
+        "driverPhone": { "type": "string", "maxLength": 30 },
+        "region": {
+          "type": "string",
+          "enum": ["narail_sadar", "lohagora", "kalia"]
+        },
+        "pickupLocation": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "dropLocation": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "vehicleType": {
+          "type": "string",
+          "enum": ["easybike", "cng", "motorbike", "car"]
+        },
+        "distanceKm": { "type": "number" },
+        "estimatedFare": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "ongoing", "completed", "cancelled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "pickupLocation",
+        "dropLocation",
+        "vehicleType",
+        "estimatedFare",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FareSettings": {
+      "title": "Fare Settings",
+      "description": "Global base fare settings stored at settings/fares and synced in real time.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "enum": ["fares"] },
+        "easybikeBase": { "type": "number" },
+        "cngBase": { "type": "number" },
+        "motorbikeBase": { "type": "number" },
+        "carBase": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "docId",
+        "easybikeBase",
+        "cngBase",
+        "motorbikeBase",
+        "carBase",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User authentication profile and role document (PII restricted to owner or admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin allowlist keyed by Firebase Auth UID."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/Driver" },
+      "description": "Driver profile, vehicle details, approval state, online toggle, and earnings."
+    },
+    "/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/Ride" },
+      "description": "Real-time rides shared across passenger, approved online driver, and admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/FareSettings" },
+      "description": "Platform base fare configuration stored at settings/fares."
+    }
+  }
+}
